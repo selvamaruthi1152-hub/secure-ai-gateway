@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101827">
+    <title>Secure Gateway | Control Center</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div id="login-screen" class="login-screen">
+        <div class="login-card">
+            <div class="brand-mark">SG</div>
+            <div class="eyebrow">SECURE AI INFRASTRUCTURE</div>
+            <h1>Gateway Control Center</h1>
+            <p class="muted">Sign in with your gateway administrator key to manage tenants, API credentials and traffic.</p>
+            <form id="login-form">
+                <label for="admin-key">Administrator key</label>
+                <input id="admin-key" type="password" placeholder="Enter your admin key" autocomplete="off" required>
+                <button class="button primary full" type="submit">Connect to gateway <span>→</span></button>
+            </form>
+            <p id="login-error" class="error-text"></p>
+            <div class="login-foot"><span class="status-dot"></span> Local gateway connection</div>
+        </div>
+    </div>
+
+    <div id="app" class="app-shell hidden">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-mark">SG</div>
+                <div><strong>Secure Gateway</strong><small>CONTROL PLANE</small></div>
+            </div>
+
+            <div class="nav-label">WORKSPACE</div>
+            <nav id="navigation">
+                <button class="nav-item active" data-page="overview"><span class="nav-icon">◫</span> Overview</button>
+                <button class="nav-item" data-page="requests"><span class="nav-icon">≋</span> Request activity</button>
+                <button class="nav-item" data-page="tenants"><span class="nav-icon">▦</span> Tenants</button>
+                <button class="nav-item" data-page="keys"><span class="nav-icon">⚿</span> API keys</button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="connection-card">
+                    <span class="status-dot"></span>
+                    <div><strong>Gateway connected</strong><small>Authenticated session</small></div>
+                </div>
+                <button id="logout-button" class="logout-button">↪ &nbsp; Sign out</button>
+                <div class="sidebar-version">SECURE AI GATEWAY · 1.0.0</div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <div class="breadcrumb">CONTROL PLANE <span>/</span> <b id="breadcrumb-page">OVERVIEW</b></div>
+                    <h1 id="page-title">Overview</h1>
+                </div>
+                <div class="topbar-right">
+                    <div class="live-indicator"><span class="status-dot"></span> LIVE MONITORING</div>
+                    <button class="icon-button" id="refresh-button" title="Refresh data">↻</button>
+                    <div class="avatar">AD</div>
+                </div>
+            </header>
+
+            <section id="page-overview" class="page active">
+                <div class="welcome-row">
+                    <div><h2>Gateway overview</h2><p class="muted">A real-time view of your AI gateway operations.</p></div>
+                    <span class="updated-label" id="last-updated">Waiting for data</span>
+                </div>
+
+                <div class="metric-grid">
+                    <article class="metric-card"><div class="metric-heading">TOTAL REQUESTS <span>↗</span></div><div class="metric-value" id="metric-total">—</div><div class="metric-foot">Last 24 hours</div></article>
+                    <article class="metric-card"><div class="metric-heading">SUCCESSFUL REQUESTS <span class="green">●</span></div><div class="metric-value" id="metric-success">—</div><div class="metric-foot">HTTP 2xx responses</div></article>
+                    <article class="metric-card"><div class="metric-heading">FAILED REQUESTS <span class="red">●</span></div><div class="metric-value" id="metric-failed">—</div><div class="metric-foot">HTTP 4xx and 5xx responses</div></article>
+                    <article class="metric-card"><div class="metric-heading">ACTIVE TENANTS <span>▦</span></div><div class="metric-value" id="metric-tenants">—</div><div class="metric-foot">Seen in the last 24 hours</div></article>
+                </div>
+
+                <div class="metric-grid secondary-grid">
+                    <article class="metric-card compact"><div class="metric-heading">AVG. LATENCY</div><div class="metric-value"><span id="metric-latency">—</span><small> ms</small></div><div class="metric-foot">Average processing time</div></article>
+                    <article class="metric-card compact"><div class="metric-heading">P95 LATENCY</div><div class="metric-value"><span id="metric-p95">—</span><small> ms</small></div><div class="metric-foot">95th percentile</div></article>
+                    <article class="metric-card compact"><div class="metric-heading">RATE LIMITED</div><div class="metric-value" id="metric-limited">—</div><div class="metric-foot">HTTP 429 responses</div></article>
+                    <article class="metric-card compact"><div class="metric-heading">PII REDACTIONS</div><div class="metric-value" id="metric-pii">—</div><div class="metric-foot">Sensitive values masked</div></article>
+                </div>
+
+                <div class="content-grid">
+                    <section class="panel">
+                        <div class="panel-heading"><div><h3>Recent requests</h3><p>Latest gateway traffic</p></div><button class="text-button" data-go="requests">View all →</button></div>
+                        <div class="table-wrap">
+                            <table><thead><tr><th>REQUEST</th><th>ENDPOINT</th><th>STATUS</th><th>LATENCY</th></tr></thead><tbody id="overview-requests"><tr><td colspan="4" class="empty">Loading request activity…</td></tr></tbody></table>
+                        </div>
+                    </section>
+                    <section class="panel system-panel">
+                        <div class="panel-heading"><div><h3>Gateway status</h3><p>Service availability</p></div><span class="status-pill success" id="health-pill">CHECKING</span></div>
+                        <div class="system-row"><span>API gateway</span><strong id="health-gateway">Checking</strong></div>
+                        <div class="system-row"><span>Admin authentication</span><strong class="green-text">Protected</strong></div>
+                        <div class="system-row"><span>Request audit</span><strong class="green-text">Enabled</strong></div>
+                        <div class="system-row"><span>Metrics endpoint</span><strong>Prometheus</strong></div>
+                        <div class="system-note">Detailed infrastructure metrics are available through your Prometheus service.</div>
+                        <a class="external-link" href="http://localhost:9090" target="_blank" rel="noopener">Open Prometheus ↗</a>
+                    </section>
+                </div>
+            </section>
+
+            <section id="page-requests" class="page">
+                <div class="section-intro"><div><h2>Request activity</h2><p class="muted">Audit history for the last seven days. Request bodies and API secrets are never displayed.</p></div></div>
+                <div class="toolbar">
+                    <input id="filter-tenant" type="text" placeholder="Filter by tenant ID">
+                    <select id="filter-status"><option value="">All statuses</option><option>200</option><option>400</option><option>401</option><option>403</option><option>429</option><option>500</option><option>503</option></select>
+                    <button id="apply-filters" class="button secondary">Apply filters</button>
+                </div>
+                <section class="panel">
+                    <div class="panel-heading"><div><h3>Request log</h3><p id="request-count">Loading…</p></div><button id="requests-refresh" class="button secondary small">↻ Refresh</button></div>
+                    <div class="table-wrap">
+                        <table class="wide-table"><thead><tr><th>REQUEST ID</th><th>TENANT</th><th>ENDPOINT</th><th>STATUS</th><th>PROVIDER</th><th>MODEL</th><th>LATENCY</th><th>PII</th><th>TIME</th></tr></thead><tbody id="requests-table"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody></table>
+                    </div>
+                    <div class="pagination"><button id="prev-page" class="button secondary small">← Previous</button><span id="page-indicator">Page 1</span><button id="next-page" class="button secondary small">Next →</button></div>
+                </section>
+            </section>
+
+            <section id="page-tenants" class="page">
+                <div class="section-intro section-heading-row"><div><h2>Tenant management</h2><p class="muted">Register organizations and control their gateway access.</p></div><button id="new-tenant-button" class="button primary">＋ Register tenant</button></div>
+                <section class="panel">
+                    <div class="panel-heading"><div><h3>Registered tenants</h3><p>Organizations configured on this gateway</p></div><button id="tenants-refresh" class="button secondary small">↻ Refresh</button></div>
+                    <div class="table-wrap"><table><thead><tr><th>TENANT ID</th><th>ORGANIZATION</th><th>CONTACT</th><th>RATE LIMIT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="tenants-table"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+                </section>
+            </section>
+
+            <section id="page-keys" class="page">
+                <div class="section-intro"><div><h2>API key management</h2><p class="muted">Create, inspect and revoke tenant credentials. Secret values are only shown once.</p></div></div>
+                <section class="panel">
+                    <div class="panel-heading"><div><h3>Select a tenant</h3><p>Choose an organization to manage its API keys.</p></div></div>
+                    <div class="key-toolbar"><select id="key-tenant-select"><option value="">Select tenant</option></select><button id="create-key-button" class="button primary" disabled>＋ Create API key</button></div>
+                </section>
+                <section class="panel key-list-panel">
+                    <div class="panel-heading"><div><h3>Credentials</h3><p id="key-list-caption">Select a tenant to view credentials.</p></div><button id="keys-refresh" class="button secondary small" disabled>↻ Refresh</button></div>
+                    <div class="table-wrap"><table><thead><tr><th>KEY PREFIX</th><th>NAME</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="keys-table"><tr><td colspan="4" class="empty">No tenant selected.</td></tr></tbody></table></div>
+                </section>
+            </section>
+
+            <footer class="main-footer"><span>SECURE AI GATEWAY</span><span>Admin control plane · Local deployment</span></footer>
+        </main>
+    </div>
+
+    <div id="modal" class="modal hidden">
+        <div class="modal-backdrop" data-close="true"></div>
+        <div class="modal-card"><div class="modal-heading"><h3 id="modal-title">Dialog</h3><button class="close-button" data-close="true">×</button></div><div id="modal-content"></div></div>
+    </div>
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="/app.js" defer></script>
+</body>
+</html>
