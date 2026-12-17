@@ -126,6 +126,21 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void shouldReturn404ForUnknownEndpoint() {
+
+        ResponseEntity<ApiError> response =
+                handler.handleNotFound(
+                        new org.springframework.web.servlet.resource.NoResourceFoundException(
+                                org.springframework.http.HttpMethod.GET,
+                                "/v1/nope"
+                        )
+                );
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals("not_found", response.getBody().error());
+    }
+
+    @Test
     void shouldNotExposeInternalProviderErrorDetails() {
 
         AiProviderException exception = new AiProviderException(

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#101827">
     <title>Secure Gateway | Control Center</title>
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
     <div id="login-screen" class="login-screen">
@@ -19,6 +19,7 @@
                 <input id="admin-key" type="password" placeholder="Enter your admin key" autocomplete="off" required>
                 <button class="button primary full" type="submit">Connect to gateway <span>→</span></button>
             </form>
+            <p class="login-hint">Use the <code>GATEWAY_ADMIN_KEY</code> value from your <code>.env</code> file.</p>
             <p id="login-error" class="error-text"></p>
             <div class="login-foot"><span class="status-dot"></span> Local gateway connection</div>
         </div>
@@ -89,15 +90,33 @@
                             <table><thead><tr><th>REQUEST</th><th>ENDPOINT</th><th>STATUS</th><th>LATENCY</th></tr></thead><tbody id="overview-requests"><tr><td colspan="4" class="empty">Loading request activity…</td></tr></tbody></table>
                         </div>
                     </section>
-                    <section class="panel system-panel">
-                        <div class="panel-heading"><div><h3>Gateway status</h3><p>Service availability</p></div><span class="status-pill success" id="health-pill">CHECKING</span></div>
-                        <div class="system-row"><span>API gateway</span><strong id="health-gateway">Checking</strong></div>
-                        <div class="system-row"><span>Admin authentication</span><strong class="green-text">Protected</strong></div>
-                        <div class="system-row"><span>Request audit</span><strong class="green-text">Enabled</strong></div>
-                        <div class="system-row"><span>Metrics endpoint</span><strong>Prometheus</strong></div>
-                        <div class="system-note">Detailed infrastructure metrics are available through your Prometheus service.</div>
-                        <a class="external-link" href="http://127.0.0.1:9090" target="_blank" rel="noopener">Open Prometheus ↗</a>
-                    </section>
+                    <div class="side-stack">
+                        <section class="panel system-panel">
+                            <div class="panel-heading"><div><h3>Gateway status</h3><p>Service availability</p></div><span class="status-pill success" id="health-pill">CHECKING</span></div>
+                            <div class="system-row"><span>API gateway</span><strong id="health-gateway">Checking</strong></div>
+                            <div class="system-row"><span>Admin authentication</span><strong class="green-text">Protected</strong></div>
+                            <div class="system-row"><span>Request audit</span><strong class="green-text">Enabled</strong></div>
+                            <div class="system-row"><span>Metrics endpoint</span><strong>Prometheus</strong></div>
+                            <div class="system-note">Detailed infrastructure metrics are available through your Prometheus service.</div>
+                            <a class="external-link" href="http://127.0.0.1:9090" target="_blank" rel="noopener">Open Prometheus ↗</a>
+                        </section>
+                        <section class="panel">
+                            <div class="panel-heading"><div><h3>Status mix</h3><p>Recent response distribution</p></div></div>
+                            <div class="status-mix" id="status-mix">
+                                <div class="mix-row"><span class="mix-label">2xx Success</span><div class="mix-track"><div class="mix-fill mix-success" id="mix-2xx"></div></div><span class="mix-value" id="mix-2xx-val">0</span></div>
+                                <div class="mix-row"><span class="mix-label">4xx Client</span><div class="mix-track"><div class="mix-fill mix-warning" id="mix-4xx"></div></div><span class="mix-value" id="mix-4xx-val">0</span></div>
+                                <div class="mix-row"><span class="mix-label">5xx Server</span><div class="mix-track"><div class="mix-fill mix-danger" id="mix-5xx"></div></div><span class="mix-value" id="mix-5xx-val">0</span></div>
+                            </div>
+                            <div class="status-legend" id="status-legend">
+                                <span class="legend-chip">200 OK</span>
+                                <span class="legend-chip warn">400 Bad Request</span>
+                                <span class="legend-chip warn">401 Unauthorized</span>
+                                <span class="legend-chip warn">403 Forbidden</span>
+                                <span class="legend-chip warn">429 Rate Limited</span>
+                                <span class="legend-chip danger">500 Server Error</span>
+                            </div>
+                        </section>
+                    </div>
                 </div>
             </section>
 
@@ -147,6 +166,6 @@
     </div>
     <div id="toast-container" class="toast-container"></div>
 
-    <script src="/app.js" defer></script>
+    <script src="/app.js?v=3" defer></script>
 </body>
 </html>

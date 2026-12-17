@@ -47,9 +47,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
         Optional<String> tenantId = TenantContext.getTenantId();
 
         if (tenantId.isEmpty()) {
-            response.sendError(
-                    HttpServletResponse.SC_UNAUTHORIZED,
-                    "Tenant authentication required"
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json");
+            response.setCharacterEncoding("UTF-8");
+            response.getWriter().write(
+                    "{\"error\":\"unauthorized\","
+                    + "\"message\":\"Tenant authentication required\"}"
             );
             return;
         }
@@ -61,9 +64,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
                     tenantRepository.findActiveByTenantId(tenantId.get());
 
             if (tenant.isEmpty()) {
-                response.sendError(
-                        HttpServletResponse.SC_FORBIDDEN,
-                        "Tenant is not active"
+                request.setAttribute("gateway.rejection_reason", "TENANT_INACTIVE");
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType("application/json");
+                response.setCharacterEncoding("UTF-8");
+                response.getWriter().write(
+                        "{\"error\":\"tenant_inactive\","
+                        + "\"message\":\"Tenant is not active\"}"
                 );
                 return;
             }

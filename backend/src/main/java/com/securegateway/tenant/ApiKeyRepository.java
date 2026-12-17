@@ -16,7 +16,13 @@ public interface ApiKeyRepository extends JpaRepository<ApiKey, UUID> {
 
     List<ApiKey> findByTenantId(Tenant tenant);
 
-    @Query("SELECT k FROM ApiKey k WHERE k.keyPrefix = :keyPrefix AND k.status = 'ACTIVE'")
+    @Query("""
+            SELECT k
+            FROM ApiKey k
+            JOIN FETCH k.tenant
+            WHERE k.keyPrefix = :keyPrefix
+              AND k.status = 'ACTIVE'
+            """)
     Optional<ApiKey> findActiveByKeyPrefix(@Param("keyPrefix") String keyPrefix);
 
     boolean existsByKeyPrefix(String keyPrefix);

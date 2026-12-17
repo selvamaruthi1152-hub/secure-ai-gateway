@@ -28,16 +28,42 @@
         return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
     }
 
+    const STATUS_LABELS = {
+        200: "OK",
+        400: "Bad request",
+        401: "Unauthorized",
+        403: "Forbidden",
+        404: "Not found",
+        405: "Method blocked",
+        429: "Rate limited",
+        500: "Server error",
+        502: "Bad gateway",
+        503: "Unavailable",
+        504: "Timeout"
+    };
+
     function statusClass(status) {
         const code = Number(status);
         if (code >= 200 && code < 300) return "success";
-        if (code === 429 || code === 403) return "warning";
-        if (code >= 400) return "danger";
+        if (code === 429 || code === 408) return "warning";
+        if (code === 401 || code === 403 || code === 404 || code === 405) return "info";
+        if (code >= 400 && code < 500) return "warning";
+        if (code >= 500) return "danger";
         return "neutral";
+    }
+
+    function statusLabel(code) {
+        const n = Number(code);
+        const name = STATUS_LABELS[n] || (n >= 500 ? "Server error" : n >= 400 ? "Client error" : "Response");
+        return `${n} ${name}`;
     }
 
     function badge(label, kind) {
         return `<span class="status-pill ${kind}">${escapeHtml(label)}</span>`;
+    }
+
+    function statusBadge(code) {
+        return badge(statusLabel(code), statusClass(code));
     }
 
     function toast(message, isError = false) {
@@ -65,7 +91,7 @@
         });
 
         if (response.status === 401) {
-            logout("Administrator authentication failed. Please sign in again.");
+            logout("Administrator key was rejected. Check GATEWAY_ADMIN_KEY in .env and sign in again.");
             throw new Error("Unauthorized");
         }
 
@@ -221,6 +247,34 @@
         }
     }
 
+    function setMixBar(barId, valueId, count, total) {
+        const bar = $(barId);
+        const value = $(valueId);
+        if (bar) {
+            const percent = total > 0 ? Math.round((count / total) * 100 / 5) * 5 : 0;
+            bar.dataset.width = String(Math.min(100, Math.max(0, percent)));
+        }
+        if (value) value.textContent = number(count);
+    }
+
+    function updateStatusMix(rows) {
+        const total = rows?.length || 0;
+        let success = 0;
+        let client = 0;
+        let server = 0;
+
+        for (const row of rows || []) {
+            const code = Number(row.status_code);
+            if (code >= 200 && code < 300) success += 1;
+            else if (code >= 400 && code < 500) client += 1;
+            else if (code >= 500) server += 1;
+        }
+
+        setMixBar("mix-2xx", "mix-2xx-val", success, total);
+        setMixBar("mix-4xx", "mix-4xx-val", client, total);
+        setMixBar("mix-5xx", "mix-5xx-val", server, total);
+    }
+
     function requestRows(rows, overview = false) {
         if (!rows?.length) {
             return `<tr><td colspan="${overview ? 4 : 9}" class="empty">No request records found.</td></tr>`;
@@ -232,7 +286,7 @@
                 return `<tr>
                     <td class="mono request-id">${escapeHtml(String(row.request_id || "").slice(0, 8))}…</td>
                     <td>${escapeHtml(row.endpoint)}</td>
-                    <td>${badge(status, statusClass(status))}</td>
+                    <td>${statusBadge(status)}</td>
                     <td>${number(row.duration_ms)} ms</td>
                 </tr>`;
             }
@@ -241,7 +295,7 @@
                 <td class="mono request-id" title="${escapeHtml(row.request_id)}">${escapeHtml(String(row.request_id || "").slice(0, 13))}…</td>
                 <td>${escapeHtml(row.tenant_id || "—")}</td>
                 <td>${escapeHtml(row.http_method)} ${escapeHtml(row.endpoint)}</td>
-                <td>${badge(status, statusClass(status))}</td>
+                <td>${statusBadge(status)}</td>
                 <td>${escapeHtml(row.provider)}</td>
                 <td>${escapeHtml(row.model || "—")}</td>
                 <td>${number(row.duration_ms)} ms</td>
@@ -260,6 +314,7 @@
 
         const data = await api(`/monitoring/requests?${params.toString()}`);
         latestRequests = data.content || [];
+        updateStatusMix(latestRequests);
 
         $("overview-requests").innerHTML = requestRows(latestRequests.slice(0, 6), true);
 

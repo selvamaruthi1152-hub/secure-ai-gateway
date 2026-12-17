@@ -46,10 +46,6 @@ public class ApiKeyAuthenticationService {
 
         ApiKey apiKey = optionalKey.get();
 
-        if (!apiKey.getTenant().isActive()) {
-            return Optional.empty();
-        }
-
         String suppliedHash = hashKey(rawKey);
 
         boolean valid = MessageDigest.isEqual(
@@ -59,6 +55,10 @@ public class ApiKeyAuthenticationService {
 
         if (!valid) {
             return Optional.empty();
+        }
+
+        if (!apiKey.getTenant().isActive()) {
+            throw new TenantInactiveException();
         }
 
         // Update usage metadata at most once a minute. Writing on every
@@ -77,6 +77,12 @@ public class ApiKeyAuthenticationService {
                         apiKey.getKeyPrefix()
                 )
         );
+    }
+
+    public static class TenantInactiveException extends RuntimeException {
+        public TenantInactiveException() {
+            super("Tenant is not active");
+        }
     }
 
     private String hashKey(String rawKey) {

@@ -49,8 +49,15 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
         String rawKey = authorization.substring(7).trim();
 
-        Optional<TenantPrincipal> principal =
-                authenticationService.authenticate(rawKey);
+        Optional<TenantPrincipal> principal;
+
+        try {
+            principal = authenticationService.authenticate(rawKey);
+        } catch (ApiKeyAuthenticationService.TenantInactiveException exception) {
+            request.setAttribute("gateway.rejection_reason", "TENANT_INACTIVE");
+            rejectForbidden(response);
+            return;
+        }
 
         if (principal.isEmpty()) {
             reject(response);
@@ -92,6 +99,16 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
         response.setContentType("application/json");
         response.getWriter().write(
                 "{\"error\":\"Unauthorized\",\"message\":\"Invalid or missing API key\"}"
+        );
+    }
+
+    private void rejectForbidden(HttpServletResponse response)
+            throws IOException {
+
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        response.setContentType("application/json");
+        response.getWriter().write(
+                "{\"error\":\"tenant_inactive\",\"message\":\"Tenant is not active\"}"
         );
     }
 }
