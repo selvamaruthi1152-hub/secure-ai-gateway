@@ -114,12 +114,17 @@
         adminKey = key;
 
         try {
-            await api("/monitoring/overview");
+            const overview = await api("/monitoring/overview");
             $("login-screen").classList.add("hidden");
             $("app").classList.remove("hidden");
             $("admin-key").value = "";
-            showPage("overview");
-            await refreshAll();
+            showPage("overview", false);
+            await Promise.allSettled([
+                loadOverview(overview),
+                loadRequests(0),
+                loadTenants(),
+                loadHealth()
+            ]);
             refreshTimer = setInterval(() => {
                 if (document.visibilityState === "visible" && adminKey) {
                     refreshCurrentPage();
@@ -136,7 +141,7 @@
         }
     }
 
-    function showPage(page) {
+    function showPage(page, refresh = true) {
         currentPage = page;
         document.querySelectorAll(".page").forEach((element) => {
             element.classList.toggle("active", element.id === `page-${page}`);
@@ -154,15 +159,10 @@
 
         $("page-title").textContent = titles[page];
         $("breadcrumb-page").textContent = titles[page].toUpperCase();
-        refreshCurrentPage();
-    }
 
-    async function refreshAll() {
-        await Promise.allSettled([
-            loadOverview(),
-            loadRequests(0),
-            loadTenants()
-        ]);
+        if (refresh) {
+            refreshCurrentPage();
+        }
     }
 
     async function refreshCurrentPage() {
@@ -184,9 +184,11 @@
         }
     }
 
-    async function loadOverview() {
+    async function loadOverview(data = null) {
         try {
-            const data = await api("/monitoring/overview");
+            if (data === null) {
+                data = await api("/monitoring/overview");
+            }
             $("metric-total").textContent = number(data.total_requests);
             $("metric-success").textContent = number(data.successful_requests);
             $("metric-failed").textContent = number(data.failed_requests);
@@ -215,6 +217,7 @@
             $("health-pill").textContent = "UNAVAILABLE";
             $("health-pill").className = "status-pill danger";
             $("health-gateway").textContent = "Unavailable";
+            $("health-gateway").className = "red-text";
         }
     }
 
@@ -362,8 +365,8 @@
                 });
                 closeModal();
                 toast("Tenant registered successfully.");
-                await loadTenants();
-                await loadOverview();
+                // A failed refresh must not turn a successful write into an error.
+                await Promise.allSettled([loadTenants(), loadOverview()]);
             } catch (error) {
                 toast(error.message, true);
                 button.disabled = false;
@@ -381,7 +384,7 @@
                 body: JSON.stringify({ status })
             });
             toast(`Tenant ${status === "SUSPENDED" ? "suspended" : "activated"} successfully.`);
-            await loadTenants();
+            await Promise.allSettled([loadTenants(), loadOverview()]);
         } catch (error) {
             toast(error.message, true);
         }

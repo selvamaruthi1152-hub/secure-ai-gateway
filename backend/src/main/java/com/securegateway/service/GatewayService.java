@@ -58,7 +58,7 @@ public class GatewayService {
         GatewayRequest sanitizedRequest = new GatewayRequest(
                 request.model(),
                 sanitizedMessages,
-                request.maxTokens()
+                request.maxTokensOrDefault()
         );
 
         return aiProviderClient.complete(sanitizedRequest);

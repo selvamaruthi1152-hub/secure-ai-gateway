@@ -39,8 +39,10 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
         String authorization =
                 request.getHeader(HttpHeaders.AUTHORIZATION);
 
-        if (authorization == null ||
-                !authorization.startsWith("Bearer ")) {
+        if (authorization == null
+                || authorization.length() < 7
+                || !authorization.regionMatches(
+                        true, 0, "Bearer ", 0, 7)) {
             reject(response);
             return;
         }

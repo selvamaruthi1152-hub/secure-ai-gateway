@@ -145,6 +145,35 @@ class GatewayServiceTest {
     }
 
     @Test
+    void shouldUseDefaultMaxTokensWhenClientOmitsIt() {
+
+        AtomicReference<GatewayRequest> providerReceived =
+                new AtomicReference<>();
+
+        GatewayService gatewayService =
+                createGatewayService(providerReceived);
+
+        GatewayRequest request = new GatewayRequest(
+                "demo-model",
+                List.of(
+                        new GatewayRequest.Message(
+                                "user",
+                                "Explain how an API gateway works."
+                        )
+                ),
+                null
+        );
+
+        gatewayService.processRequest(request);
+
+        assertNotNull(providerReceived.get());
+        assertEquals(
+                GatewayRequest.DEFAULT_MAX_TOKENS,
+                providerReceived.get().maxTokensOrDefault()
+        );
+    }
+
+    @Test
     void shouldPreserveNormalTextWithoutModification() {
 
         AtomicReference<GatewayRequest> providerReceived =

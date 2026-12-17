@@ -13,8 +13,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import com.securegateway.tenant.ApiKeyCreateRequest;
-import com.securegateway.tenant.ApiKeyResponse;
 import com.securegateway.tenant.TenantRegistrationRequest;
 import com.securegateway.tenant.TenantResponse;
 import com.securegateway.tenant.TenantService;
@@ -61,11 +59,10 @@ public class TenantController {
     @PutMapping("/{tenantId}/status")
     public ResponseEntity<TenantResponse> updateTenantStatus(
             @PathVariable String tenantId,
-            @RequestBody com.securegateway.tenant.TenantStatusRequest request) {
+            @Valid @RequestBody com.securegateway.tenant.TenantStatusRequest request) {
 
-        TenantService svc = tenantService;
-        TenantResponse response = svc.updateTenantStatus(tenantId,
-                com.securegateway.tenant.Tenant.Status.valueOf(request.getStatus()));
+        TenantResponse response =
+                tenantService.updateTenantStatus(tenantId, request.getStatus());
         return ResponseEntity.ok(response);
     }
 }

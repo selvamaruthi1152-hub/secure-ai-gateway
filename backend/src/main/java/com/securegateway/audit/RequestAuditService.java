@@ -5,11 +5,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
 public class RequestAuditService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(RequestAuditService.class);
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -17,6 +23,7 @@ public class RequestAuditService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    @Async("auditExecutor")
     public void record(
             String requestId,
             String tenantId,
@@ -29,32 +36,40 @@ public class RequestAuditService {
             int piiRedactions,
             String outcome) {
 
-        jdbcTemplate.update("""
-            INSERT INTO gateway_request_events (
-                request_id,
-                tenant_id,
-                http_method,
+        try {
+            jdbcTemplate.update("""
+                INSERT INTO gateway_request_events (
+                    request_id,
+                    tenant_id,
+                    http_method,
+                    endpoint,
+                    status_code,
+                    duration_ms,
+                    provider,
+                    model,
+                    pii_redactions,
+                    outcome
+                )
+                VALUES (?::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.fromString(requestId),
+                tenantId,
+                method,
                 endpoint,
-                status_code,
-                duration_ms,
+                statusCode,
+                durationMs,
                 provider,
                 model,
-                pii_redactions,
+                piiRedactions,
                 outcome
-            )
-            VALUES (?::uuid, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            UUID.fromString(requestId),
-            tenantId,
-            method,
-            endpoint,
-            statusCode,
-            durationMs,
-            provider,
-            model,
-            piiRedactions,
-            outcome
-        );
+            );
+        } catch (Exception exception) {
+            logger.error(
+                    "Could not persist gateway request audit event {}",
+                    requestId,
+                    exception
+            );
+        }
     }
 
     public Map<String, Object> getOverview() {

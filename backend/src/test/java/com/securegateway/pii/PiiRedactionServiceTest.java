@@ -88,6 +88,25 @@ class PiiRedactionServiceTest {
     }
 
     @Test
+    void shouldNotConsumeTheSeparatorAfterACardNumber() {
+        String result = redactionService.redact(
+                "card 4111 1111 1111 1111 next"
+        );
+
+        assertEquals("card [CARD_REDACTED] next", result);
+    }
+
+    @Test
+    void shouldMergeOverlappingPiiSoNoDigitsLeak() {
+        String result = redactionService.redact(
+                " +756828081414129 1736"
+        );
+
+        assertEquals(" [CARD_REDACTED]", result);
+        assertFalse(result.matches(".*\\d.*"));
+    }
+
+    @Test
     void shouldPreserveNormalText() {
         String message =
                 "Hello, I am testing my application. Order number 12345.";

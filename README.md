@@ -283,7 +283,7 @@ The provider response is processed and returned to the client.
 
 The gateway records request metadata, processing duration, response status and redaction information.
 
-The audit layer is designed not to replace the original API response if an audit write fails.
+Audit writes are queued on a bounded asynchronous executor so database latency is not added to the client response path. Audit failures are logged and never replace the original API response.
 
 ---
 
@@ -482,12 +482,12 @@ Configure `.env`:
 ```env
 GATEWAY_PROVIDER=ollama
 OLLAMA_MODEL=qwen3:4b-instruct
-OLLAMA_BASE_URL=http://172.21.0.1:11434
+OLLAMA_BASE_URL=http://host.docker.internal:11434
 ```
 
 **Important networking consideration:**
 
-The example IP address `172.21.0.1` is specific to the Docker network used during development. It may be different on another machine.
+`host.docker.internal` resolves to the Docker host through the `extra_hosts` entry in `compose.yaml`. It is more portable than a hard-coded bridge IP such as `172.21.0.1`.
 
 The backend container cannot access Ollama on the host through `localhost:11434`, because localhost inside the container refers to the container itself.
 
@@ -552,7 +552,7 @@ curl -X POST http://localhost:8081/v1/chat/completions \
 | messages | Array | Conversation messages |
 | messages[].role | String | system, user or assistant |
 | messages[].content | String | Message content |
-| max_tokens | Integer | Maximum response token setting |
+| max_tokens | Integer | Optional maximum response token setting (defaults to 1024) |
 
 The current request validation allows:
 
@@ -564,7 +564,7 @@ The current request validation allows:
 ### Useful Response Headers
 
 - `X-Request-ID`
-- `X-Process-Time`
+- `X-Process-Time` (processing time in seconds)
 - `X-RateLimit-Limit`
 - `X-RateLimit-Remaining`
 - `X-RateLimit-Window`
@@ -677,6 +677,8 @@ The main environment variables are:
 | POSTGRES_DB | PostgreSQL database name |
 | POSTGRES_USER | PostgreSQL username |
 | POSTGRES_PASSWORD | PostgreSQL password |
+| REDIS_HOST | Redis hostname used by the backend (Compose sets `redis`) |
+| REDIS_PORT | Redis port (default `6379`) |
 | REDIS_PASSWORD | Redis authentication password |
 | GATEWAY_ADMIN_KEY | Administrator authentication secret |
 | GATEWAY_PROVIDER | Selects mock or Ollama provider |

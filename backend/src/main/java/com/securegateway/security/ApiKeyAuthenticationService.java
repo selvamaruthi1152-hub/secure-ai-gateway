@@ -61,8 +61,15 @@ public class ApiKeyAuthenticationService {
             return Optional.empty();
         }
 
-        apiKey.setLastUsedAt(Instant.now());
-        apiKeyRepository.save(apiKey);
+        // Update usage metadata at most once a minute. Writing on every
+        // request serializes all callers of the same key on one DB row.
+        Instant now = Instant.now();
+        Instant lastUsed = apiKey.getLastUsedAt();
+
+        if (lastUsed == null || lastUsed.isBefore(now.minusSeconds(60))) {
+            apiKey.setLastUsedAt(now);
+            apiKeyRepository.save(apiKey);
+        }
 
         return Optional.of(
                 new TenantPrincipal(

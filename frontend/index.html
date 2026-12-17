@@ -96,7 +96,7 @@
                         <div class="system-row"><span>Request audit</span><strong class="green-text">Enabled</strong></div>
                         <div class="system-row"><span>Metrics endpoint</span><strong>Prometheus</strong></div>
                         <div class="system-note">Detailed infrastructure metrics are available through your Prometheus service.</div>
-                        <a class="external-link" href="http://localhost:9090" target="_blank" rel="noopener">Open Prometheus ↗</a>
+                        <a class="external-link" href="http://127.0.0.1:9090" target="_blank" rel="noopener">Open Prometheus ↗</a>
                     </section>
                 </div>
             </section>
@@ -105,7 +105,7 @@
                 <div class="section-intro"><div><h2>Request activity</h2><p class="muted">Audit history for the last seven days. Request bodies and API secrets are never displayed.</p></div></div>
                 <div class="toolbar">
                     <input id="filter-tenant" type="text" placeholder="Filter by tenant ID">
-                    <select id="filter-status"><option value="">All statuses</option><option>200</option><option>400</option><option>401</option><option>403</option><option>429</option><option>500</option><option>503</option></select>
+                    <select id="filter-status"><option value="">All statuses</option><option>200</option><option>400</option><option>401</option><option>403</option><option>404</option><option>405</option><option>429</option><option>500</option><option>502</option><option>503</option><option>504</option></select>
                     <button id="apply-filters" class="button secondary">Apply filters</button>
                 </div>
                 <section class="panel">

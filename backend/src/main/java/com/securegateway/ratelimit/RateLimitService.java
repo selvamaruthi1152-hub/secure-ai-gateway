@@ -18,12 +18,16 @@ public class RateLimitService {
         RATE_LIMIT_SCRIPT = new DefaultRedisScript<>();
 
         RATE_LIMIT_SCRIPT.setScriptText("""
-            local now = tonumber(ARGV[1])
-            local shortWindow = tonumber(ARGV[2])
-            local longWindow = tonumber(ARGV[3])
-            local shortLimit = tonumber(ARGV[4])
-            local longLimit = tonumber(ARGV[5])
-            local token = ARGV[6]
+            -- Use Redis time so multiple gateway instances share one clock.
+            local redisTime = redis.call('TIME')
+            local now = tonumber(redisTime[1]) * 1000
+                + math.floor(tonumber(redisTime[2]) / 1000)
+
+            local shortWindow = tonumber(ARGV[1])
+            local longWindow = tonumber(ARGV[2])
+            local shortLimit = tonumber(ARGV[3])
+            local longLimit = tonumber(ARGV[4])
+            local token = ARGV[5]
 
             local shortCutoff = now - shortWindow
             local longCutoff = now - longWindow
@@ -64,8 +68,8 @@ public class RateLimitService {
                 end
 
                 return '0:' ..
-                    (longLimit - longCount) .. ':' ..
-                    (shortLimit - shortCount) .. ':' ..
+                    math.max(0, longLimit - longCount) .. ':' ..
+                    math.max(0, shortLimit - shortCount) .. ':' ..
                     math.max(1, math.ceil(retryMillis)) ..
                     ':short'
             end
@@ -89,8 +93,8 @@ public class RateLimitService {
                 end
 
                 return '0:' ..
-                    (longLimit - longCount) .. ':' ..
-                    (shortLimit - shortCount) .. ':' ..
+                    math.max(0, longLimit - longCount) .. ':' ..
+                    math.max(0, shortLimit - shortCount) .. ':' ..
                     math.max(1, math.ceil(retryMillis)) ..
                     ':long'
             end
@@ -103,8 +107,8 @@ public class RateLimitService {
             redis.call('PEXPIRE', KEYS[2], longWindow * 2)
 
             return '1:' ..
-                (longLimit - longCount - 1) .. ':' ..
-                (shortLimit - shortCount - 1) ..
+                math.max(0, longLimit - longCount - 1) .. ':' ..
+                math.max(0, shortLimit - shortCount - 1) ..
                 ':0:none'
             """);
 
@@ -142,8 +146,6 @@ public class RateLimitService {
                 1000L
         );
 
-        long now = System.currentTimeMillis();
-
         String shortKey =
                 "gateway:rate-limit:short:" + tenantId;
 
@@ -153,7 +155,6 @@ public class RateLimitService {
         String result = redisTemplate.execute(
                 RATE_LIMIT_SCRIPT,
                 List.of(shortKey, longKey),
-                String.valueOf(now),
                 String.valueOf(shortWindowMillis),
                 String.valueOf(longWindowMillis),
                 String.valueOf(requestsPerSecond),

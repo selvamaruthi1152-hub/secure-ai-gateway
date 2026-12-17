@@ -25,9 +25,11 @@ public class PiiDetectionService {
                     "(?<!\\w)\\+[1-9]\\d{7,14}(?!\\d)"
             );
 
+    // Final digit has no trailing separator, so redaction never eats the
+    // space/hyphen that follows a card number.
     private static final Pattern CARD_PATTERN =
             Pattern.compile(
-                    "(?<!\\d)(?:\\d[ -]?){13,19}(?!\\d)"
+                    "(?<!\\d)(?:\\d[ -]?){12,18}\\d(?!\\d)"
             );
 
     private static final Pattern AADHAAR_PATTERN =
@@ -58,7 +60,7 @@ public class PiiDetectionService {
 
         findMatches(text, AADHAAR_PATTERN, PiiType.AADHAAR, results);
 
-        return removeOverlappingMatches(results);
+        return mergeOverlappingMatches(results);
     }
 
     private void findMatches(
@@ -132,7 +134,7 @@ public class PiiDetectionService {
         return sum % 10 == 0;
     }
 
-    private List<DetectedPii> removeOverlappingMatches(
+    private List<DetectedPii> mergeOverlappingMatches(
             List<DetectedPii> matches
     ) {
 
@@ -149,14 +151,36 @@ public class PiiDetectionService {
 
         List<DetectedPii> filtered = new ArrayList<>();
 
-        int lastEnd = -1;
+        DetectedPii current = null;
 
         for (DetectedPii match : matches) {
 
-            if (match.start() >= lastEnd) {
-                filtered.add(match);
-                lastEnd = match.end();
+            if (current == null) {
+                current = match;
+                continue;
             }
+
+            if (match.start() < current.end()) {
+                // Merge overlapping matches so no part of a longer value can
+                // survive redaction. Prefer the type of the longer match.
+                int currentLength = current.end() - current.start();
+                int matchLength = match.end() - match.start();
+
+                current = new DetectedPii(
+                        current.start(),
+                        Math.max(current.end(), match.end()),
+                        matchLength > currentLength
+                                ? match.type()
+                                : current.type()
+                );
+            } else {
+                filtered.add(current);
+                current = match;
+            }
+        }
+
+        if (current != null) {
+            filtered.add(current);
         }
 
         return filtered;

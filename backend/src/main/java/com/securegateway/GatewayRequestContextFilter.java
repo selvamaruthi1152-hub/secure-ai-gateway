@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.ContentCachingResponseWrapper;
 
 import com.securegateway.audit.RequestAuditService;
 
@@ -49,13 +50,18 @@ public class GatewayRequestContextFilter extends OncePerRequestFilter {
         request.setAttribute("gateway.request_id", requestId);
         response.setHeader("X-Request-ID", requestId);
 
+        // Keep the body buffered until the response time is known; otherwise
+        // the final header is dropped once the response is committed.
+        ContentCachingResponseWrapper wrappedResponse =
+                new ContentCachingResponseWrapper(response);
+
         try {
-            filterChain.doFilter(request, response);
+            filterChain.doFilter(request, wrappedResponse);
         } finally {
             long durationMs =
                     (System.nanoTime() - startTime) / 1_000_000L;
 
-            response.setHeader(
+            wrappedResponse.setHeader(
                     "X-Process-Time",
                     String.format(
                             Locale.ROOT,
@@ -79,10 +85,10 @@ public class GatewayRequestContextFilter extends OncePerRequestFilter {
 
                 if (rejection instanceof String reason) {
                     outcome = reason;
-                } else if (response.getStatus() >= 200
-                        && response.getStatus() < 300) {
+                } else if (wrappedResponse.getStatus() >= 200
+                        && wrappedResponse.getStatus() < 300) {
                     outcome = "SUCCESS";
-                } else if (response.getStatus() >= 500) {
+                } else if (wrappedResponse.getStatus() >= 500) {
                     outcome = "SERVER_ERROR";
                 } else {
                     outcome = "CLIENT_ERROR";
@@ -103,7 +109,7 @@ public class GatewayRequestContextFilter extends OncePerRequestFilter {
                         tenant instanceof String value ? value : null,
                         request.getMethod(),
                         endpoint,
-                        response.getStatus(),
+                        wrappedResponse.getStatus(),
                         durationMs,
                         provider,
                         modelName,
@@ -114,6 +120,9 @@ public class GatewayRequestContextFilter extends OncePerRequestFilter {
             } catch (Exception exception) {
                 // Audit failure must never replace the original API response.
                 logger.error("Could not save gateway request audit event", exception);
+            } finally {
+                // Write the buffered body after the timing header is in place.
+                wrappedResponse.copyBodyToResponse();
             }
         }
     }

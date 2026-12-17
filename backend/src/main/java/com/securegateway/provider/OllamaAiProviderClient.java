@@ -80,7 +80,7 @@ public class OllamaAiProviderClient implements AiProviderClient {
                 "messages", messages,
                 "stream", false,
                 "options", Map.of(
-                        "num_predict", request.maxTokens()
+                        "num_predict", request.maxTokensOrDefault()
                 )
         );
 
@@ -147,7 +147,7 @@ public class OllamaAiProviderClient implements AiProviderClient {
                 "chatcmpl-" + UUID.randomUUID(),
                 "chat.completion",
                 Instant.now().getEpochSecond(),
-                request.model(),
+                this.model,
                 List.of(
                         new GatewayResponse.Choice(
                                 0,

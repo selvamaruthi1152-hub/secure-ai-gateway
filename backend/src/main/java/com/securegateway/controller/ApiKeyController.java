@@ -34,6 +34,14 @@ public class ApiKeyController {
             @PathVariable String tenantId,
             @Valid @RequestBody ApiKeyCreateRequest request) {
 
+        if (request.getTenantId() != null
+                && !request.getTenantId().isBlank()
+                && !tenantId.equals(request.getTenantId())) {
+            throw new IllegalArgumentException(
+                    "Body tenantId does not match the requested tenant"
+            );
+        }
+
         ApiKeyResponse response = tenantService.createApiKey(tenantId, request.getName());
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()

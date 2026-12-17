@@ -18,8 +18,13 @@ public class ConcurrencyLimitService {
         ACQUIRE_SCRIPT = new DefaultRedisScript<>();
 
         ACQUIRE_SCRIPT.setScriptText("""
-            local now = tonumber(ARGV[1])
-            local expiry = tonumber(ARGV[2])
+            -- Use Redis time so multiple gateway instances share one clock.
+            local redisTime = redis.call('TIME')
+            local now = tonumber(redisTime[1]) * 1000
+                + math.floor(tonumber(redisTime[2]) / 1000)
+
+            local leaseMillis = tonumber(ARGV[1])
+            local expiry = now + leaseMillis
 
             redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
             redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', now)
@@ -27,19 +32,19 @@ public class ConcurrencyLimitService {
             local globalCount = redis.call('ZCARD', KEYS[1])
             local tenantCount = redis.call('ZCARD', KEYS[2])
 
-            if globalCount >= tonumber(ARGV[3]) then
+            if globalCount >= tonumber(ARGV[2]) then
                 return 0
             end
 
-            if tenantCount >= tonumber(ARGV[4]) then
+            if tenantCount >= tonumber(ARGV[3]) then
                 return -1
             end
 
-            redis.call('ZADD', KEYS[1], expiry, ARGV[5])
-            redis.call('ZADD', KEYS[2], expiry, ARGV[5])
+            redis.call('ZADD', KEYS[1], expiry, ARGV[4])
+            redis.call('ZADD', KEYS[2], expiry, ARGV[4])
 
-            redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[6]))
-            redis.call('PEXPIRE', KEYS[2], tonumber(ARGV[6]))
+            redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[5]))
+            redis.call('PEXPIRE', KEYS[2], tonumber(ARGV[5]))
 
             return 1
             """);
@@ -96,15 +101,12 @@ public class ConcurrencyLimitService {
 
         String token = UUID.randomUUID().toString();
 
-        long now = System.currentTimeMillis();
-        long expiry = now + leaseSeconds * 1000L;
         long keyTtl = leaseSeconds * 2000L;
 
         Long result = redisTemplate.execute(
                 ACQUIRE_SCRIPT,
                 List.of(globalKey, tenantKey),
-                String.valueOf(now),
-                String.valueOf(expiry),
+                String.valueOf(leaseSeconds * 1000L),
                 String.valueOf(globalLimit),
                 String.valueOf(tenantLimit),
                 token,

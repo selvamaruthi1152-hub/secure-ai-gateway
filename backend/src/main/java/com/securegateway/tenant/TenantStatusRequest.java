@@ -1,14 +1,17 @@
 package com.securegateway.tenant;
 
+import jakarta.validation.constraints.NotNull;
+
 public class TenantStatusRequest {
 
-    private String status;
+    @NotNull(message = "Status is required")
+    private Tenant.Status status;
 
-    public String getStatus() {
+    public Tenant.Status getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(Tenant.Status status) {
         this.status = status;
     }
 }

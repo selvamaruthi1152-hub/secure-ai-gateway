@@ -20,7 +20,12 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=build /app/target/secure-ai-gateway-1.0.0.jar app.jar
+COPY --from=build /app/target/secure-ai-gateway-*.jar app.jar
+
+RUN useradd --create-home --shell /bin/false gateway \
+    && chown -R gateway:gateway /app
+
+USER gateway
 
 EXPOSE 8000
 

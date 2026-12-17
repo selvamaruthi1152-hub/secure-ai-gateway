@@ -2,6 +2,7 @@ package com.securegateway;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.validation.Valid;
@@ -9,10 +10,12 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+// Accept the extra fields used by OpenAI-compatible clients (temperature,
+// top_p, stream, ...) without rejecting the whole request.
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record GatewayRequest(
 
     @NotBlank(message = "Model is required")
@@ -23,13 +26,19 @@ public record GatewayRequest(
     @Size(max = 100, message = "Maximum 100 messages are allowed")
     List<@Valid Message> messages,
 
-    @NotNull(message = "max_tokens is required")
     @Min(value = 1, message = "max_tokens must be at least 1")
     @Max(value = 8192, message = "max_tokens cannot exceed 8192")
     @JsonProperty("max_tokens")
     Integer maxTokens
 
 ) {
+
+    // OpenAI-compatible clients may omit max_tokens; use this default.
+    public static final int DEFAULT_MAX_TOKENS = 1024;
+
+    public int maxTokensOrDefault() {
+        return maxTokens == null ? DEFAULT_MAX_TOKENS : maxTokens;
+    }
 
     public record Message(
 

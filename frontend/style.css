@@ -20,6 +20,7 @@ button { cursor: pointer; }
 .hidden { display: none !important; }
 .muted { color: var(--muted); }
 .green, .green-text { color: var(--green) !important; }
+.red-text { color: var(--red) !important; }
 .red { color: var(--red) !important; }
 .error-text { color: var(--red); min-height: 20px; font-size: 12px; }
 .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #27c58b; box-shadow: 0 0 0 3px #27c58b20; }
@@ -176,7 +177,9 @@ tbody tr:hover { background: #fafbfd; }
 @media (max-width: 720px) {
     .sidebar { position: static; width: 100%; padding: 13px 14px; }
     .brand { padding: 0 4px 13px; }
-    .sidebar .nav-label, .sidebar-bottom { display: none; }
+    .sidebar .nav-label, .connection-card, .sidebar-version { display: none; }
+    .sidebar-bottom { margin-top: 4px; display: flex; justify-content: flex-end; }
+    .logout-button { width: auto; padding: 6px 10px; }
     #navigation { display: flex; overflow-x: auto; gap: 5px; }
     .nav-item { flex: 0 0 auto; padding: 9px 10px; font-size: 11px; }
     .nav-icon { display: none; }
